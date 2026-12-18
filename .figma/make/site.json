@@ -1,1 +1,10 @@
-{}
+{
+  "description": "Dashboard real-time untuk memantau data dan aktivitas secara langsung, membantu pengguna mengambil keputusan berdasarkan informasi terkini.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
