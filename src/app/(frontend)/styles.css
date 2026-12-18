@@ -1,4 +1,17 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
+
+@theme {
+  --font-sans: 'Manrope', system-ui, sans-serif;
+}
+
+@layer base {
+  :where(a, button, input, select):focus-visible {
+    outline: 2px solid #364b9e;
+    outline-offset: 3px;
+  }
+  button:not(:disabled), select { cursor: pointer; }
+}
 
 .figma-custom-code-fragment {
   display: contents;
