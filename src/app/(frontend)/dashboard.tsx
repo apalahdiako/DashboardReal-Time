@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { DAY, summarize, weekStart, zone, type DashboardData, type DashboardRow } from '@/lib/commission-dashboard'
+import { commissionSignal, DAY, summarize, weekStart, zone, type DashboardData, type DashboardRow } from '@/lib/commission-dashboard'
 
 const shapes = {
   home: 'M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
@@ -101,6 +101,19 @@ export default function Dashboard() {
   const [view, setView] = useState<'transactions' | 'donors'>('transactions')
   const [section, setSection] = useState<(typeof nav)[number]['section']>('overview')
   const search = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get('week')
+    if (requested && /^(0|[1-9]\d{0,2})$/.test(requested) && Number(requested) <= 520) {
+      setWeek(Number(requested))
+      setSection('transactions')
+    }
+    const onSaved = (event: StorageEvent) => {
+      if (event.key === commissionSignal) setRefresh(value => value + 1)
+    }
+    window.addEventListener('storage', onSaved)
+    return () => window.removeEventListener('storage', onSaved)
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -207,6 +220,7 @@ export default function Dashboard() {
         <div className="mt-1 flex items-center gap-2 px-3 text-sm font-semibold text-[#525b75] lg:mt-3">Ruang kerja komisi</div>
         <p className="mt-10 hidden px-3 text-sm font-extrabold text-[#525b75] lg:block">Menu utama</p>
         <nav aria-label="Menu utama" className="mt-3 flex flex-wrap gap-1 lg:flex-col">
+          <a href="/input-transaksi" className="flex min-h-11 items-center gap-2 rounded-full bg-[#d8f854] px-3 text-sm font-extrabold text-[#273310] hover:bg-[#c9ec39] lg:mb-2"><Icon name="receipt" size={18} /> Input transaksi</a>
           {nav.map(item => <button key={item.section} type="button" onClick={() => navigate(item.section)} aria-current={section === item.section ? 'location' : undefined} className={`flex min-h-11 items-center gap-2 rounded-full px-3 text-left text-sm font-bold lg:w-full lg:gap-2.5 ${section === item.section ? 'bg-white text-[#151721] shadow-[0_2px_8px_#2029480c]' : 'text-[#4d5672] hover:bg-white'}`}><Icon name={item.icon} size={18} /><span>{item.name}</span>{section === item.section && <span className="ml-auto hidden size-6 items-center justify-center rounded-full bg-[#c9d5fe] lg:flex"><Icon name="right" size={13} /></span>}</button>)}
         </nav>
         <div className="mt-auto hidden pt-8 lg:block">
@@ -229,6 +243,7 @@ export default function Dashboard() {
             <p className={`mt-2 text-sm font-semibold sm:text-[15px] ${muted}`}>Pantau performa komisi dan aktivitas donor dalam satu tempat.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2 self-center">
+            <a href="/input-transaksi" className={`${pill} bg-[#d8f854] text-[#273310] hover:bg-[#c9ec39]`}><span aria-hidden="true" className="text-lg leading-none">+</span> Input transaksi</a>
             <button type="button" aria-label="Cari transaksi" className={iconButton} onClick={() => { navigate('transactions'); search.current?.focus({ preventScroll: true }) }}><Icon name="search" /></button>
             <button type="button" aria-label="Sinkronkan sekarang" className={iconButton} onClick={() => setRefresh(value => value + 1)}><Icon name="refresh" /></button>
             <a href="/admin" className="flex min-h-11 items-center gap-2 rounded-full border border-white bg-[#fafbfe] py-1 pr-3 pl-1 text-sm font-extrabold shadow-sm hover:bg-white"><span className="grid size-8 place-items-center rounded-full bg-[#dce4fe]"><Icon name="user" size={16} /></span> Admin CMS <Icon name="arrow" size={14} /></a>
@@ -239,7 +254,7 @@ export default function Dashboard() {
           <div className="relative inline-flex min-h-11 items-center rounded-full bg-[#d7e0fe] text-sm font-extrabold text-[#252e53]">
             <Icon name="calendar" size={18} />
             <select aria-label="Periode komisi" value={week} onChange={event => changeWeek(Number(event.target.value))} className="min-h-11 max-w-full appearance-none rounded-full bg-transparent py-2 pr-9 pl-3">
-              {[0, 1, 2, 3, 4, 5, 6, 7, 8].map(value => <option key={value} value={value}>{value === week ? period : value === 0 ? 'Minggu ini' : value === 1 ? 'Minggu lalu' : `${value} minggu lalu`}</option>)}
+              {[0, 1, 2, 3, 4, 5, 6, 7, 8, ...(week > 8 ? [week] : [])].map(value => <option key={value} value={value}>{value === week ? period : value === 0 ? 'Minggu ini' : value === 1 ? 'Minggu lalu' : `${value} minggu lalu`}</option>)}
             </select>
             <span className="pointer-events-none absolute right-3"><Icon name="chevron" size={15} /></span>
             <span className="order-first w-3" />
@@ -301,17 +316,18 @@ export default function Dashboard() {
             </div>
             <div className="mt-3 rounded-xl border border-[#ebedf5]">
               <table className="w-full table-fixed text-left text-sm">
-                <thead className="bg-[#eef0f8] text-[#444e6b]"><tr>{(view === 'donors' ? ['Donor', 'Transaksi', 'Komisi'] : ['Donor', 'Tanggal', 'Status', 'Komisi']).map((label, i, list) => <th key={label} scope="col" className={`px-2 py-2.5 font-extrabold sm:px-3 ${i === 0 ? 'w-[37%] rounded-tl-xl' : ''} ${label === 'Tanggal' ? 'hidden sm:table-cell' : ''} ${i === list.length - 1 ? 'rounded-tr-xl text-right' : ''}`}>{label}</th>)}</tr></thead>
+                <thead className="bg-[#eef0f8] text-[#444e6b]"><tr>{(view === 'donors' ? ['Customer', 'Transaksi', 'Komisi'] : ['Customer', 'Tanggal', 'TM', 'Status', 'Komisi']).map((label, i, list) => <th key={label} scope="col" className={`px-2 py-2.5 font-extrabold sm:px-3 ${i === 0 ? 'w-[37%] rounded-tl-xl sm:w-[30%]' : ''} ${label === 'Tanggal' || label === 'TM' ? 'hidden sm:table-cell' : ''} ${label === 'TM' ? 'w-[12%]' : ''} ${i === list.length - 1 ? 'rounded-tr-xl text-right' : ''}`}>{label}</th>)}</tr></thead>
                 <tbody>
-                  {!count && <tr><td colSpan={view === 'donors' ? 3 : 4} className="px-3 py-6 text-center">
+                  {!count && <tr><td colSpan={view === 'donors' ? 3 : 5} className="px-3 py-6 text-center">
                     <span className="mx-auto grid size-10 place-items-center rounded-xl bg-[#edf0fa] text-[#4d597b]"><Icon name={view === 'donors' ? 'people' : 'receipt'} /></span>
                     <p className="mt-2 font-extrabold">{locked ? 'Masuk untuk melihat transaksi' : !data ? (connection === 'error' ? 'Data belum dapat dimuat' : 'Memuat data dari CMS') : needle || (view === 'transactions' && status !== 'all') ? 'Tidak ada hasil yang cocok' : view === 'donors' ? 'Belum ada donor aktif' : 'Belum ada transaksi'}</p>
                     <p className={`mx-auto mt-1 max-w-sm ${muted}`}>{locked ? 'Data donor dan transaksi hanya dapat diakses oleh admin CMS.' : connection === 'error' ? 'Dasbor akan mencoba menyinkronkan ulang.' : data ? 'Data akan muncul jika tersedia untuk periode dan filter ini.' : 'Grafik dan metrik menunggu data Payload.'}</p>
                     {locked && <a className={`${pill} mt-3 bg-[#d6e1ff] text-[#26365f] hover:bg-[#c1d1ff]`} href="/admin">Masuk ke CMS <Icon name="arrow" size={14} /></a>}
                   </td></tr>}
                   {view === 'transactions' && filteredRows.slice(offset, offset + 8).map(row => <tr key={row.id} className="border-t border-[#ebedf5]">
-                    <td className="break-words px-2 py-2 font-extrabold sm:px-3">{row.donor}<span className={`block font-semibold ${muted}`}>{row.reference}</span><span className={`block font-semibold sm:hidden ${muted}`}>{date.format(Date.parse(row.occurredAt))}</span></td>
+                    <td className="break-words px-2 py-2 font-extrabold sm:px-3">{row.donor}<span title={row.reference} className={`block truncate font-semibold ${muted}`}>{row.reference}</span><span className={`block font-semibold sm:hidden ${muted}`}>{date.format(Date.parse(row.occurredAt))} · TM {row.tm == null ? '—' : amount.format(row.tm)}</span></td>
                     <td className="hidden px-2 py-2 sm:table-cell sm:px-3">{date.format(Date.parse(row.occurredAt))}</td>
+                    <td className="hidden break-words px-2 py-2 sm:table-cell">{row.tm == null ? '—' : amount.format(row.tm)}</td>
                     <td className="px-1 py-2 sm:px-2"><span className={`inline-block max-w-full break-words rounded-lg px-1.5 py-1 text-[12px] font-extrabold ${statusColors[row.status]}`}>{statuses[row.status]}</span></td>
                     <td className="break-words px-2 py-2 text-right font-extrabold sm:px-3">{rupiah(row.amount)}</td>
                   </tr>)}

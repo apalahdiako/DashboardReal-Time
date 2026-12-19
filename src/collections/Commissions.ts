@@ -13,6 +13,7 @@ export const Commissions: CollectionConfig = {
     { name: 'donorCode', label: 'ID donor', type: 'text', required: true, maxLength: 120, admin: { description: 'Gunakan ID yang sama untuk setiap transaksi milik donor yang sama.' } },
     { name: 'occurredAt', label: 'Waktu transaksi', type: 'date', required: true, index: true, admin: { date: { pickerAppearance: 'dayAndTime' } } },
     { name: 'category', label: 'Kategori', type: 'select', required: true, options: [{ label: 'Komisi D', value: 'd' }, { label: 'Komisi lainnya', value: 'other' }] },
+    { name: 'tm', label: 'TM', type: 'number', min: 0, max: 1_000_000, validate: (value: number | null | undefined) => value == null || (Number.isSafeInteger(value) && value >= 0 && value <= 1_000_000) ? true : 'TM harus berupa bilangan bulat dari 0 sampai 1.000.000.' },
     { name: 'amount', label: 'Komisi (Rp)', type: 'number', required: true, min: 0, max: 1_000_000_000_000, validate: (value: number | null | undefined) => Number.isSafeInteger(value) && value! >= 0 && value! <= 1_000_000_000_000 ? true : 'Masukkan nominal rupiah dalam bilangan bulat yang valid.' },
     { name: 'status', label: 'Status', type: 'select', required: true, defaultValue: 'pending', options: [{ label: 'Tertunda', value: 'pending' }, { label: 'Terkonfirmasi', value: 'confirmed' }, { label: 'Dibatalkan', value: 'cancelled' }] },
   ],

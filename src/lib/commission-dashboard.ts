@@ -1,6 +1,8 @@
 export const DAY = 86_400_000
 const WIB = 7 * 60 * 60 * 1000
 export const zone = 'Asia/Jakarta'
+export const commissionSignal = 'influency:commission-saved'
+export const toWibInput = (timestamp: number) => new Date(timestamp + WIB).toISOString().slice(0, 16)
 
 export function weekStart(now: number) {
   const local = new Date(now + WIB)
@@ -16,6 +18,7 @@ export type DashboardRow = {
   occurredAt: string
   category: 'd' | 'other'
   amount: number
+  tm?: number | null
   status: 'pending' | 'confirmed' | 'cancelled'
 }
 
