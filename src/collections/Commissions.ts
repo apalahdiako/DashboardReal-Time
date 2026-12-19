@@ -1,4 +1,5 @@
 import type { Access, CollectionConfig, GlobalConfig } from 'payload'
+import { commissionOperator } from './Team'
 
 const staff: Access = ({ req }) => req.user?.collection === 'admins'
 
@@ -6,7 +7,7 @@ export const Commissions: CollectionConfig = {
   slug: 'commissions',
   labels: { singular: 'Transaksi Komisi', plural: 'Transaksi Komisi' },
   admin: { useAsTitle: 'reference', defaultColumns: ['reference', 'donor', 'occurredAt', 'category', 'amount', 'status'] },
-  access: { read: staff, create: staff, update: staff, delete: staff },
+  access: { read: commissionOperator, create: commissionOperator, update: staff, delete: staff },
   fields: [
     { name: 'reference', label: 'Referensi transaksi', type: 'text', required: true, unique: true, maxLength: 120 },
     { name: 'donor', label: 'Nama donor', type: 'text', required: true, maxLength: 120 },
@@ -22,7 +23,7 @@ export const Commissions: CollectionConfig = {
 export const CommissionSettings: GlobalConfig = {
   slug: 'commission-settings',
   label: 'Target Komisi',
-  access: { read: staff, update: staff },
+  access: { read: commissionOperator, update: staff },
   fields: [
     { name: 'weeklyTarget', label: 'Target mingguan (Rp)', type: 'number', min: 1, max: 1_000_000_000_000, validate: (value: number | null | undefined) => value == null || (Number.isSafeInteger(value) && value >= 1 && value <= 1_000_000_000_000) ? true : 'Masukkan target rupiah dalam bilangan bulat positif.' },
   ],

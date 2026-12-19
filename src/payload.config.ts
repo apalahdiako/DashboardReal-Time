@@ -8,6 +8,7 @@ import { Media } from './collections/Media'
 import { Folders } from './collections/Folders'
 import { Tags } from './collections/Tags'
 import { Commissions, CommissionSettings } from './collections/Commissions'
+import { GroupMessages, Users } from './collections/Team'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -31,7 +32,7 @@ export default buildFigmaConfig({
     fallbackLanguage: 'en',
     supportedLanguages: { 'en': adminLanguage },
   },
-  collections: [Admins, Media, Folders, Tags, Commissions],
+  collections: [Admins, Media, Folders, Tags, Commissions, Users, GroupMessages],
   globals: [CommissionSettings],
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),

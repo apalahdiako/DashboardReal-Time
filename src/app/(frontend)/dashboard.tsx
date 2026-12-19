@@ -182,7 +182,7 @@ export default function Dashboard() {
   const progress = target !== null ? summary.total / target * 100 : null
   const dShare = summary.total ? summary.d / summary.total * 100 : 0
   const locked = connection === 'locked'
-  const sourceText = { live: 'Sinkronisasi aktif', locked: 'Menunggu sesi admin', loading: 'Menghubungkan', error: 'Sinkronisasi terputus' }[connection]
+  const sourceText = { live: 'Sinkronisasi aktif', locked: 'Menunggu login pengguna', loading: 'Menghubungkan', error: 'Sinkronisasi terputus' }[connection]
   const metrics: { icon: IconName; label: string; value: string; description: string; delta?: string }[] = [
     { icon: 'coins', label: 'Total komisi', value: data ? rupiah(summary.total) : '—', description: 'vs. minggu sebelumnya',
       delta: data && relative(summary.total, data.previous.total) !== null ? `${signed(relative(summary.total, data.previous.total)!)}%` : undefined },
@@ -221,15 +221,16 @@ export default function Dashboard() {
         <p className="mt-10 hidden px-3 text-sm font-extrabold text-[#525b75] lg:block">Menu utama</p>
         <nav aria-label="Menu utama" className="mt-3 flex flex-wrap gap-1 lg:flex-col">
           <a href="/input-transaksi" className="flex min-h-11 items-center gap-2 rounded-full bg-[#d8f854] px-3 text-sm font-extrabold text-[#273310] hover:bg-[#c9ec39] lg:mb-2"><Icon name="receipt" size={18} /> Input transaksi</a>
+          <a href={`/grup?week=${week}`} className="flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-extrabold text-[#4d5672] hover:bg-white"><Icon name="people" size={18} /> Grup Komisi</a>
           {nav.map(item => <button key={item.section} type="button" onClick={() => navigate(item.section)} aria-current={section === item.section ? 'location' : undefined} className={`flex min-h-11 items-center gap-2 rounded-full px-3 text-left text-sm font-bold lg:w-full lg:gap-2.5 ${section === item.section ? 'bg-white text-[#151721] shadow-[0_2px_8px_#2029480c]' : 'text-[#4d5672] hover:bg-white'}`}><Icon name={item.icon} size={18} /><span>{item.name}</span>{section === item.section && <span className="ml-auto hidden size-6 items-center justify-center rounded-full bg-[#c9d5fe] lg:flex"><Icon name="right" size={13} /></span>}</button>)}
         </nav>
         <div className="mt-auto hidden pt-8 lg:block">
           <div className={`${panel} relative isolate overflow-hidden p-4`}>
             <svg aria-hidden="true" className="absolute -right-3 -top-4 -z-10 w-24 text-[#e9efdc]" viewBox="0 0 96 96" fill="none"><circle cx="78" cy="24" r="63" stroke="currentColor" /><circle cx="78" cy="24" r="53" stroke="currentColor" /><circle cx="78" cy="24" r="43" stroke="currentColor" /><circle cx="78" cy="24" r="33" stroke="currentColor" /></svg>
             <span className="mb-3 inline-flex size-11 items-center justify-center rounded-full bg-[#d1fa28]"><Icon name="link" size={19} /></span>
-            <p className="text-base font-extrabold tracking-tight">Sumber data</p>
-            <p className={`mt-1 text-sm leading-5 ${muted}`}>Kelola transaksi dan target melalui Payload CMS.</p>
-            <a href="/admin" className={`${pill} mt-4 w-full bg-[#171923] px-2 text-white hover:bg-[#2c3144]`}>Buka CMS <Icon name="arrow" size={15} /></a>
+            <p className="text-base font-extrabold tracking-tight">Ruang diskusi tim</p>
+            <p className={`mt-1 text-sm leading-5 ${muted}`}>Bagikan laporan atau cek selisih komisi bersama tim.</p>
+            <a href={`/grup?week=${week}`} className={`${pill} mt-4 w-full bg-[#171923] px-2 text-white hover:bg-[#2c3144]`}>Buka grup <Icon name="arrow" size={15} /></a>
           </div>
           <p className={`mt-4 px-2 text-sm font-semibold ${muted}`}>Zona waktu · WIB</p>
         </div>
@@ -246,7 +247,7 @@ export default function Dashboard() {
             <a href="/input-transaksi" className={`${pill} bg-[#d8f854] text-[#273310] hover:bg-[#c9ec39]`}><span aria-hidden="true" className="text-lg leading-none">+</span> Input transaksi</a>
             <button type="button" aria-label="Cari transaksi" className={iconButton} onClick={() => { navigate('transactions'); search.current?.focus({ preventScroll: true }) }}><Icon name="search" /></button>
             <button type="button" aria-label="Sinkronkan sekarang" className={iconButton} onClick={() => setRefresh(value => value + 1)}><Icon name="refresh" /></button>
-            <a href="/admin" className="flex min-h-11 items-center gap-2 rounded-full border border-white bg-[#fafbfe] py-1 pr-3 pl-1 text-sm font-extrabold shadow-sm hover:bg-white"><span className="grid size-8 place-items-center rounded-full bg-[#dce4fe]"><Icon name="user" size={16} /></span> Admin CMS <Icon name="arrow" size={14} /></a>
+            <a href="/login" className="flex min-h-11 items-center gap-2 rounded-full border border-white bg-[#fafbfe] py-1 pr-3 pl-1 text-sm font-extrabold shadow-sm hover:bg-white"><span className="grid size-8 place-items-center rounded-full bg-[#dce4fe]"><Icon name="user" size={16} /></span> {data ? 'Akun tim' : 'Login pengguna'} <Icon name="arrow" size={14} /></a>
           </div>
         </header>
 
@@ -321,8 +322,8 @@ export default function Dashboard() {
                   {!count && <tr><td colSpan={view === 'donors' ? 3 : 5} className="px-3 py-6 text-center">
                     <span className="mx-auto grid size-10 place-items-center rounded-xl bg-[#edf0fa] text-[#4d597b]"><Icon name={view === 'donors' ? 'people' : 'receipt'} /></span>
                     <p className="mt-2 font-extrabold">{locked ? 'Masuk untuk melihat transaksi' : !data ? (connection === 'error' ? 'Data belum dapat dimuat' : 'Memuat data dari CMS') : needle || (view === 'transactions' && status !== 'all') ? 'Tidak ada hasil yang cocok' : view === 'donors' ? 'Belum ada donor aktif' : 'Belum ada transaksi'}</p>
-                    <p className={`mx-auto mt-1 max-w-sm ${muted}`}>{locked ? 'Data donor dan transaksi hanya dapat diakses oleh admin CMS.' : connection === 'error' ? 'Dasbor akan mencoba menyinkronkan ulang.' : data ? 'Data akan muncul jika tersedia untuk periode dan filter ini.' : 'Grafik dan metrik menunggu data Payload.'}</p>
-                    {locked && <a className={`${pill} mt-3 bg-[#d6e1ff] text-[#26365f] hover:bg-[#c1d1ff]`} href="/admin">Masuk ke CMS <Icon name="arrow" size={14} /></a>}
+                    <p className={`mx-auto mt-1 max-w-sm ${muted}`}>{locked ? 'Data customer dan transaksi hanya dapat diakses oleh anggota tim.' : connection === 'error' ? 'Dasbor akan mencoba menyinkronkan ulang.' : data ? 'Data akan muncul jika tersedia untuk periode dan filter ini.' : 'Grafik dan metrik menunggu data Payload.'}</p>
+                    {locked && <a className={`${pill} mt-3 bg-[#d6e1ff] text-[#26365f] hover:bg-[#c1d1ff]`} href="/login">Login pengguna <Icon name="arrow" size={14} /></a>}
                   </td></tr>}
                   {view === 'transactions' && filteredRows.slice(offset, offset + 8).map(row => <tr key={row.id} className="border-t border-[#ebedf5]">
                     <td className="break-words px-2 py-2 font-extrabold sm:px-3">{row.donor}<span title={row.reference} className={`block truncate font-semibold ${muted}`}>{row.reference}</span><span className={`block font-semibold sm:hidden ${muted}`}>{date.format(Date.parse(row.occurredAt))} · TM {row.tm == null ? '—' : amount.format(row.tm)}</span></td>

@@ -1,6 +1,8 @@
 import { getPayload } from 'payload'
 import config from '@/payload.config'
-import { DAY, weekStart, summarize, toWibInput, type DashboardData, type DashboardRow } from '@/lib/commission-dashboard'
+import { DAY, weekStart, summarize, toWibInput, type DashboardData } from '@/lib/commission-dashboard'
+import { appAuth } from '@/lib/app-auth'
+import { commissionRows } from '@/lib/commission-query'
 
 const headers = { 'Cache-Control': 'private, no-store' }
 
@@ -11,31 +13,16 @@ export async function GET(request: Request) {
   }
   try {
     const payload = await getPayload({ config })
-    const { user } = await payload.auth({ headers: request.headers })
-    if (user?.collection !== 'admins') {
-      return Response.json({ error: 'Masuk sebagai admin untuk melihat data.' }, { status: 401, headers })
+    const user = await appAuth.currentUser()
+    if (!user) {
+      return Response.json({ error: 'Masuk dengan akun tim untuk melihat data.' }, { status: 401, headers })
     }
 
     const start = weekStart(Date.now()) - Number(raw) * 7 * DAY
-    const [transactions, settings] = await Promise.all([
-      payload.find({
-        collection: 'commissions',
-        overrideAccess: false,
-        user,
-        depth: 0,
-        pagination: false,
-        sort: '-occurredAt',
-        where: {
-          occurredAt: {
-            greater_than_equal: new Date(start - 7 * DAY).toISOString(),
-            less_than: new Date(start + 7 * DAY).toISOString(),
-          },
-        },
-        select: { reference: true, donor: true, donorCode: true, occurredAt: true, category: true, amount: true, status: true, tm: true },
-      }),
+    const [rows, settings] = await Promise.all([
+      commissionRows(payload, user, start - 7 * DAY, start + 7 * DAY),
       payload.findGlobal({ slug: 'commission-settings', overrideAccess: false, user, depth: 0 }),
     ])
-    const rows: DashboardRow[] = transactions.docs
     const result: DashboardData = {
       start,
       rows: rows.filter(row => Date.parse(row.occurredAt) >= start),
@@ -56,8 +43,8 @@ export async function POST(request: Request) {
   }
   try {
     const payload = await getPayload({ config })
-    const { user } = await payload.auth({ headers: request.headers })
-    if (user?.collection !== 'admins') return fail('Sesi admin tidak aktif. Masuk kembali melalui CMS.', 401)
+    const user = await appAuth.currentUser()
+    if (!user) return fail('Sesi tim tidak aktif. Masuk kembali melalui halaman login.', 401)
 
     const raw = await request.text()
     if (raw.length > 4096) return fail('Data terlalu panjang.', 413)
